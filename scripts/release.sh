@@ -59,6 +59,10 @@ spctl -a -vv -t open --context context:primary-signature "$DMG" 2>&1 | head -2
 STAGE=$(mktemp -d)
 for f in "$PKG" "$DMG" "$ZIP" "$ZIP.blockmap"; do cp "$f" "$STAGE/$(basename "$f" | tr ' ' '-')"; done
 cp dist/latest-mac.yml "$STAGE/"
+# Version-free copies, so https://github.com/<repo>/releases/latest/download/Hub-for-ClickUp-mac.pkg
+# (and the download site) always point at the newest build.
+cp "$PKG" "$STAGE/Hub-for-ClickUp-mac.pkg"
+cp "$DMG" "$STAGE/Hub-for-ClickUp-mac.dmg"
 
 gh release create "$TAG" --repo "$REPO" --title "$NAME $VERSION" --notes-file - "$STAGE"/* <<EOF
 ## Install

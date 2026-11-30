@@ -142,3 +142,14 @@ Auto-update on macOS works only with Developer ID–signed builds.
 - This is ClickUp's web app. Features that exist only in ClickUp's own desktop app, such as its
   global quick-add shortcut, are not available.
 - Unread counts are read from the page title, so they depend on ClickUp keeping that format.
+
+## Download site
+
+**https://clickuphub.croovka.com** is a Cloudflare Worker in `site/`. It serves the landing page,
+and streams `/download/mac` (pkg) and `/download/mac-dmg` from the latest GitHub release under the
+site's own domain. Cloudflare's static hosting caps files at 25 MB, so the installer can't be hosted
+there directly. New releases appear on the site automatically.
+
+```sh
+cd site && npx wrangler deploy   # after editing the page
+```

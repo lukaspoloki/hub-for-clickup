@@ -1,0 +1,14 @@
+# Download site for Hub for ClickUp: https://clickuphub.croovka.com
+# Deploy: cd site && npx wrangler deploy
+name = "clickuphub"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[routes]]
+pattern = "clickuphub.croovka.com"
+custom_domain = true
