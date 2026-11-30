@@ -93,6 +93,7 @@ module.exports = {
     background: { file: 'build/installer/background.png', alignment: 'bottomleft', scaling: 'none' },
   },
   dmg: {
+    sign: signed,
     title: '${productName} ${version}',
     contents: [
       { x: 150, y: 190, type: 'file' },

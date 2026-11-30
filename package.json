@@ -9,7 +9,7 @@
     "start": "electron .",
     "test": "node --test \"test/**/*.test.js\"",
     "dist": "electron-builder --config electron-builder.config.js --mac --publish never",
-    "release": "electron-builder --config electron-builder.config.js --mac --publish always",
+    "release": "sh scripts/release.sh",
     "dist:win": "electron-builder --config electron-builder.config.js --win --publish never"
   },
   "devDependencies": {

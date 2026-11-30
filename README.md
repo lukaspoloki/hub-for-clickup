@@ -110,11 +110,13 @@ background and installs them on the next restart. To set this up:
 1. Create a **public** GitHub repo that matches `publish` in `electron-builder.config.js`
    (currently `lukaspoloki/hub-for-clickup`). A private repo would require shipping a token
    inside the app.
-2. Bump `version` in `package.json`, then:
+2. Bump `version` in `package.json`, commit, then:
    ```sh
-   GH_TOKEN=$(gh auth token) APPLE_KEYCHAIN_PROFILE=hub-notary npm run release
+   APPLE_KEYCHAIN_PROFILE=hub-notary npm run release
    ```
-3. Publish the draft release on GitHub. Installed apps pick it up within a few hours.
+   `scripts/release.sh` builds the app, notarizes the app, the pkg and the DMG, runs Gatekeeper
+   checks, and publishes a GitHub release with the installer and update files. Installed apps
+   pick it up within a few hours.
 
 Auto-update on macOS works only with Developer ID–signed builds.
 
