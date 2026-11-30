@@ -1,0 +1,142 @@
+# Hub for ClickUp
+
+Several ClickUp accounts in one window. A slim sidebar on the left switches between workspaces,
+like ClickUp's own web switcher or Slack. Each workspace signs in separately and keeps its own
+session, so you can be logged in with different emails at the same time.
+
+Not affiliated with ClickUp. It loads `app.clickup.com`, the same app you get in a browser.
+
+## Using it
+
+| Action | How |
+| --- | --- |
+| Switch workspace | Click it in the sidebar, `⌘1`–`⌘9`, or `⌃Tab` / `⌃⇧Tab` |
+| Add a workspace | `+` at the bottom of the sidebar, then sign in |
+| Rename, recolor, reorder, sign out, remove | Settings (`⌘,`) or right-click a workspace |
+| Back / forward / home | `⌘[` / `⌘]` / `⌘⇧H` |
+| Copy link to the current page | `⌘⇧C` |
+| Zoom (remembered per workspace) | `⌘+` / `⌘-` / `⌘0` |
+
+Other behavior:
+- Closing the window keeps the app running, so you stay signed in and notifications keep arriving.
+- Each workspace button shows its unread count, and the Dock icon shows the total.
+- Clicking a notification jumps to the workspace it came from.
+- Links to ClickUp tasks open inside the app. Other links open in your browser.
+- Downloads go to `~/Downloads` and show progress on the Dock icon.
+- If the connection drops, the workspace shows a retry page and reconnects by itself. A crashed workspace reloads automatically.
+
+## Staying on the latest ClickUp
+
+There are three kinds of updates, and each one arrives on its own:
+
+| What updates | How it reaches you |
+| --- | --- |
+| **ClickUp itself** (features, fixes) | ClickUp deploys them to `app.clickup.com`. A workspace runs the new version as soon as it reloads. Because the hub stays open for days, any workspace whose page is more than 8 hours old reloads automatically after the computer wakes, the screen unlocks, the window reopens, or every 30 minutes. It never reloads the page you're using. Background workspaces, a hidden window, or 15+ minutes away from the computer all count as safe. `⌘⌥R` reloads all workspaces immediately. |
+| **The browser engine** (Electron and Chromium) | Dependabot (`.github/dependabot.yml`) opens a pull request for each Electron release. Merge it and publish a release, and users get it through auto-update. |
+| **This app** | Comes from GitHub Releases through auto-update (see below). |
+
+The official ClickUp desktop app is not touched and keeps updating itself as usual.
+
+## Development
+
+```sh
+npm install
+npm start        # run from source
+npm test         # unit tests (node:test)
+```
+
+| Path | Contents |
+| --- | --- |
+| `src/main/main.js` | Window, sidebar, workspace views, menus, IPC, updater |
+| `src/main/lib.js` | Pure helpers, unit-tested |
+| `src/main/store.js` | Atomic JSON config (`~/Library/Application Support/Hub for ClickUp/config.json`) |
+| `src/preload/` | Small, sandboxed bridges for the sidebar, settings and ClickUp pages |
+| `src/renderer/` | Sidebar, settings and offline pages (strict CSP, no remote code) |
+| `scripts/make-icon.swift` | Regenerates `build/icon.png`; see the script for the `.icns` step |
+
+Each workspace uses the session partition `persist:clickup-<id>`. That is why ids never change
+after a workspace is created: renaming a workspace keeps its login.
+
+## Building for other people (macOS)
+
+```sh
+npm run dist     # → dist/ (Apple Silicon + Intel)
+```
+
+| File | What it is |
+| --- | --- |
+| `Hub for ClickUp-<v>-universal.pkg` | **Installer wizard** (Introduction → Install → Summary) that installs to /Applications. Send this one to your team. |
+| `Hub for ClickUp-<v>-universal.dmg` | Drag-to-Applications disk image, for people who prefer that |
+| `Hub for ClickUp-<v>-universal-mac.zip` | Used by auto-update. Upload it with each release; nobody installs it directly |
+
+The `.pkg` is signed with a **Developer ID Installer** certificate when one is in your keychain.
+This is a different certificate from Developer ID *Application*, so create both. A post-install
+script hands ownership of the app to the logged-in user, so the app can update itself without
+asking for an admin password.
+
+`electron-builder.config.js` chooses the signing mode automatically:
+
+| What's available | Result |
+| --- | --- |
+| A **Developer ID Application** certificate in your keychain | Signed with the hardened runtime |
+| The certificate plus notarization credentials | Also notarized and stapled, so it opens on any Mac without warnings |
+| Neither | Ad-hoc signed. Runs on the Mac that built it; other Macs block it |
+
+### One-time setup
+
+1. **Certificate.** Open Xcode → Settings → Accounts → your team → Manage Certificates → `+` →
+   **Developer ID Application**. Only the team's Account Holder can create one. An "Apple
+   Development" certificate is not enough to share the app.
+2. **Notarization credentials.** Create an app-specific password at appleid.apple.com, then
+   store it in the keychain once:
+   ```sh
+   xcrun notarytool store-credentials hub-notary --apple-id <you@example.com> --team-id <TEAMID>
+   ```
+3. Build:
+   ```sh
+   APPLE_KEYCHAIN_PROFILE=hub-notary npm run dist
+   ```
+   Check the result with `spctl -a -vv "dist/mac-universal/Hub for ClickUp.app"`. It should
+   report `source=Notarized Developer ID`.
+
+For CI, use `CSC_LINK` / `CSC_KEY_PASSWORD` (a base64 `.p12`) and `APPLE_API_KEY` /
+`APPLE_API_KEY_ID` / `APPLE_API_ISSUER` instead of the keychain.
+
+### Releases and auto-update
+
+The app checks GitHub Releases for updates on launch and every 4 hours. It downloads them in the
+background and installs them on the next restart. To set this up:
+
+1. Create a **public** GitHub repo that matches `publish` in `electron-builder.config.js`
+   (currently `lukaspoloki/hub-for-clickup`). A private repo would require shipping a token
+   inside the app.
+2. Bump `version` in `package.json`, then:
+   ```sh
+   GH_TOKEN=$(gh auth token) APPLE_KEYCHAIN_PROFILE=hub-notary npm run release
+   ```
+3. Publish the draft release on GitHub. Installed apps pick it up within a few hours.
+
+Auto-update on macOS works only with Developer ID–signed builds.
+
+### Windows
+
+`npm run dist:win` builds an NSIS installer (x64 and arm64). It is unsigned unless you provide
+`CSC_LINK` for a Windows code-signing certificate, so SmartScreen will warn on first launch.
+
+## Security notes
+
+- ClickUp pages run sandboxed with context isolation and no Node access. Their only bridge is
+  one IPC message that reports a notification click.
+- The IPC handlers accept messages only from the app's own sidebar and settings pages.
+- Camera, microphone, notification and clipboard permissions are granted only to `*.clickup.com`.
+- Electron fuses are hardened: no `ELECTRON_RUN_AS_NODE`, no `NODE_OPTIONS`, no inspector flags,
+  code loads only from the integrity-checked `app.asar`, and cookies are encrypted with the
+  macOS keychain.
+- The user agent is plain Chrome, without "Electron", because Google refuses sign-in from
+  embedded browsers that identify themselves.
+
+## Limitations
+
+- This is ClickUp's web app. Features that exist only in ClickUp's own desktop app, such as its
+  global quick-add shortcut, are not available.
+- Unread counts are read from the page title, so they depend on ClickUp keeping that format.

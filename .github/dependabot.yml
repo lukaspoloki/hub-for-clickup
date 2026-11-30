@@ -1,0 +1,10 @@
+# Keeps Electron (and with it Chromium) current, so ClickUp never outgrows the browser engine.
+# Each merged bump ships to users through the app's own auto-update.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      electron:
+        patterns: ["electron", "electron-builder", "electron-updater"]

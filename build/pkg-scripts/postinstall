@@ -1,0 +1,9 @@
+#!/bin/sh
+# The Installer runs as root, so the app would end up owned by root and the in-app
+# auto-updater could not replace it. Hand it to the user who is logged in.
+APP="/Applications/Hub for ClickUp.app"
+USER_NAME=$(stat -f%Su /dev/console)
+if [ -d "$APP" ] && [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ]; then
+  chown -R "$USER_NAME":staff "$APP"
+fi
+exit 0
