@@ -6,6 +6,7 @@ const LATEST = `https://github.com/${REPO}/releases/latest/download`;
 const DOWNLOADS = {
   '/download/mac': { asset: 'Hub-for-ClickUp-mac.pkg', filename: 'Install Hub for ClickUp.pkg', type: 'application/octet-stream' },
   '/download/mac-dmg': { asset: 'Hub-for-ClickUp-mac.dmg', filename: 'Hub for ClickUp.dmg', type: 'application/x-apple-diskimage' },
+  '/download/win': { asset: 'Hub-for-ClickUp-win.exe', filename: 'Hub for ClickUp Setup.exe', type: 'application/vnd.microsoft.portable-executable' },
 };
 
 async function download(request, { asset, filename, type }) {

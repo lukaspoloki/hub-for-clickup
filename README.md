@@ -122,8 +122,12 @@ Auto-update on macOS works only with Developer ID–signed builds.
 
 ### Windows
 
-`npm run dist:win` builds an NSIS installer (x64 and arm64). It is unsigned unless you provide
-`CSC_LINK` for a Windows code-signing certificate, so SmartScreen will warn on first launch.
+`npm run release` also builds a Windows installer (one `.exe` for x64 and ARM, a wizard with
+install location and shortcuts) and publishes it with `latest.yml`, so Windows installs update
+themselves too. The installer is **not code-signed**, so SmartScreen warns on first run ("More info"
+→ "Run anyway"). To remove the warning, buy a Windows code-signing certificate (for example
+through Azure Trusted Signing) and provide it via `CSC_LINK` / `CSC_KEY_PASSWORD` or the
+`win.azureSignOptions` setting.
 
 ## Security notes
 
@@ -146,7 +150,7 @@ Auto-update on macOS works only with Developer ID–signed builds.
 ## Download site
 
 **https://clickuphub.croovka.com** is a Cloudflare Worker in `site/`. It serves the landing page,
-and streams `/download/mac` (pkg) and `/download/mac-dmg` from the latest GitHub release under the
+and streams `/download/mac` (pkg), `/download/mac-dmg` and `/download/win` (exe) from the latest GitHub release under the
 site's own domain. Cloudflare's static hosting caps files at 25 MB, so the installer can't be hosted
 there directly. New releases appear on the site automatically.
 

@@ -22,13 +22,14 @@ fi
 
 if [ "${1:-}" != "--no-build" ]; then
   rm -rf dist
-  npx electron-builder --config electron-builder.config.js --mac --publish never
+  npx electron-builder --config electron-builder.config.js --mac --win --publish never
 fi
 
 APP="dist/mac-universal/$NAME.app"
 PKG="dist/$NAME-$VERSION-universal.pkg"
 DMG="dist/$NAME-$VERSION-universal.dmg"
 ZIP="dist/$NAME-$VERSION-universal-mac.zip"
+EXE="dist/$NAME Setup $VERSION.exe"
 
 # electron-builder notarizes the app and the pkg; make sure the DMG is signed, notarized and stapled too.
 if ! xcrun stapler validate "$DMG" >/dev/null 2>&1; then
@@ -57,12 +58,13 @@ spctl -a -vv -t open --context context:primary-signature "$DMG" 2>&1 | head -2
 
 # GitHub turns spaces in asset names into dots; the update manifest expects hyphens.
 STAGE=$(mktemp -d)
-for f in "$PKG" "$DMG" "$ZIP" "$ZIP.blockmap"; do cp "$f" "$STAGE/$(basename "$f" | tr ' ' '-')"; done
-cp dist/latest-mac.yml "$STAGE/"
+for f in "$PKG" "$DMG" "$ZIP" "$ZIP.blockmap" "$EXE" "$EXE.blockmap"; do cp "$f" "$STAGE/$(basename "$f" | tr ' ' '-')"; done
+cp dist/latest-mac.yml dist/latest.yml "$STAGE/"
 # Version-free copies, so https://github.com/<repo>/releases/latest/download/Hub-for-ClickUp-mac.pkg
 # (and the download site) always point at the newest build.
 cp "$PKG" "$STAGE/Hub-for-ClickUp-mac.pkg"
 cp "$DMG" "$STAGE/Hub-for-ClickUp-mac.dmg"
+cp "$EXE" "$STAGE/Hub-for-ClickUp-win.exe"
 
 gh release create "$TAG" --repo "$REPO" --title "$NAME $VERSION" --notes-file - "$STAGE"/* <<EOF
 ## Install
@@ -70,9 +72,11 @@ gh release create "$TAG" --repo "$REPO" --title "$NAME $VERSION" --notes-file - 
 **Mac (Apple Silicon and Intel):** download **$(basename "$PKG" | tr ' ' '-')** and double-click it to run the installer.
 Prefer drag-and-drop? Use the \`.dmg\` instead.
 
+**Windows 10/11 (x64 and ARM):** download **Hub-for-ClickUp-win.exe** and run it. It isn't code-signed yet, so SmartScreen may warn: click *More info* → *Run anyway*.
+
 After that the app updates itself.
 
-Signed with Developer ID and notarized by Apple.
+The Mac version is signed with Developer ID and notarized by Apple.
 EOF
 rm -rf "$STAGE"
 echo "Published https://github.com/$REPO/releases/tag/$TAG"

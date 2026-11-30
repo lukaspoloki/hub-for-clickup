@@ -47,6 +47,7 @@
   .alt { color: var(--muted); font-size: 14px; }
   .alt a { color: var(--fg); }
   .meta { margin-top: 14px; color: var(--muted); font-size: 13px; }
+  .note { margin: 10px 0 0; color: var(--muted); font-size: 13px; max-width: 30em; }
 
   /* Faux app window */
   .window { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
@@ -103,15 +104,16 @@
     <div class="hero">
       <div>
         <h1>All your ClickUp accounts in <span>one&nbsp;window</span>.</h1>
-        <p class="lede">Work for more than one company? Keep every ClickUp workspace signed in side by side and switch with a click or <kbd>⌘1</kbd> <kbd>⌘2</kbd>. No more logging out and back in.</p>
+        <p class="lede">Work for more than one company? Keep every ClickUp workspace signed in side by side and switch with a click or <kbd><span class="mod">⌘</span>1</kbd> <kbd><span class="mod">⌘</span>2</kbd>. No more logging out and back in.</p>
         <div class="cta">
           <a class="btn" href="/download/mac" id="dl">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12"/></svg>
-            Download for Mac
+            <span id="dl-label">Download for Mac</span>
           </a>
-          <span class="alt">or get the <a href="/download/mac-dmg">.dmg</a></span>
+          <span class="alt" id="alt">or get the <a href="/download/mac-dmg">.dmg</a> · <a href="/download/win">Windows</a></span>
         </div>
         <div class="meta" id="meta">macOS 12 or later · Apple Silicon and Intel · Free</div>
+        <p class="note" id="win-note" hidden>Windows may show a SmartScreen warning because the installer isn't code-signed yet. Click <b>More info</b> → <b>Run anyway</b>.</p>
       </div>
 
       <div class="window" aria-label="Illustration of the app: a sidebar of workspaces next to a task list">
@@ -132,9 +134,9 @@
     <section id="how">
       <h2>Up and running in a minute</h2>
       <div class="grid">
-        <div class="card"><div class="num">1</div><h3>Install</h3><p>Open the installer and click Continue. The app lands in Applications and updates itself from then on.</p></div>
+        <div class="card"><div class="num">1</div><h3>Install</h3><p>Run the installer and click through it. From then on the app keeps itself up to date.</p></div>
         <div class="card"><div class="num">2</div><h3>Sign in</h3><p>Log in to your first ClickUp account, just like in the browser. Google, SSO and email all work.</p></div>
-        <div class="card"><div class="num">3</div><h3>Add the rest</h3><p>Click <b>+</b> in the sidebar for each extra account. Name and color them in Settings (<kbd>⌘,</kbd>).</p></div>
+        <div class="card"><div class="num">3</div><h3>Add the rest</h3><p>Click <b>+</b> in the sidebar for each extra account. Name and color them in Settings (<kbd class="mod">⌘</kbd><kbd>,</kbd>).</p></div>
       </div>
     </section>
 
@@ -149,10 +151,10 @@
 
     <section id="faq">
       <h2>Questions</h2>
-      <details><summary>Is it safe?</summary><p>The app is signed with a Developer ID and notarized by Apple. It loads the same app.clickup.com you use in the browser, and your logins stay on your Mac. The source code is on <a href="https://github.com/lukaspoloki/hub-for-clickup">GitHub</a>.</p></details>
+      <details><summary>Is it safe?</summary><p>The Mac app is signed with a Developer ID and notarized by Apple. The Windows installer isn't code-signed yet, so Windows may warn before running it. It loads the same app.clickup.com you use in the browser, and your logins stay on your Mac. The source code is on <a href="https://github.com/lukaspoloki/hub-for-clickup">GitHub</a>.</p></details>
       <details><summary>Does it replace the official ClickUp app?</summary><p>No. It runs next to it and doesn't change it. Use the official app if you only have one account, and this one when you juggle several.</p></details>
       <details><summary>How do updates work?</summary><p>ClickUp's own updates arrive automatically, like in the browser. New versions of this app download in the background and install the next time you restart it.</p></details>
-      <details><summary>Windows?</summary><p>Not yet. Mac only for now.</p></details>
+      <details><summary>Does it work on Windows?</summary><p>Yes, on Windows 10 and 11 (regular and ARM PCs). <a href="/download/win">Download the Windows installer</a>. If SmartScreen warns, click <b>More info</b> → <b>Run anyway</b>.</p></details>
     </section>
   </main>
 
@@ -195,9 +197,21 @@
   document.querySelectorAll('.ws').forEach((b, i) => b.addEventListener('click', () => render(b, i + 1)));
   render(document.querySelector('.ws.on'), 1);
 
+  // Offer the right installer first.
+  const isWin = /Windows/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Windows';
+  if (isWin) {
+    document.getElementById('dl').href = '/download/win';
+    document.getElementById('dl-label').textContent = 'Download for Windows';
+    document.getElementById('alt').innerHTML = 'or get the <a href="/download/mac">Mac version</a>';
+    document.getElementById('win-note').hidden = false;
+    document.querySelectorAll('.mod').forEach((m) => { m.textContent = 'Ctrl+'; });
+  }
+  const platformText = isWin ? 'Windows 10 and 11 · x64 and ARM · Free' : 'macOS 12 or later · Apple Silicon and Intel · Free';
+  document.getElementById('meta').textContent = platformText;
+
   // Show the current version.
   fetch('/api/latest').then((r) => r.json()).then(({ version }) => {
-    if (version) document.getElementById('meta').textContent = `Version ${version} · macOS 12 or later · Apple Silicon and Intel · Free`;
+    if (version) document.getElementById('meta').textContent = `Version ${version} · ${platformText}`;
   }).catch(() => {});
 </script>
 </body>
