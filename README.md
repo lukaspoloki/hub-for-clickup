@@ -124,10 +124,42 @@ Auto-update on macOS works only with Developer ID–signed builds.
 
 `npm run release` also builds a Windows installer (one `.exe` for x64 and ARM, a wizard with
 install location and shortcuts) and publishes it with `latest.yml`, so Windows installs update
-themselves too. The installer is **not code-signed**, so SmartScreen warns on first run ("More info"
-→ "Run anyway"). To remove the warning, buy a Windows code-signing certificate (for example
-through Azure Trusted Signing) and provide it via `CSC_LINK` / `CSC_KEY_PASSWORD` or the
-`win.azureSignOptions` setting.
+themselves too.
+
+#### Windows code signing (Azure Artifact Signing)
+
+Until this is set up, the installer is unsigned and SmartScreen warns on first run ("More info" →
+"Run anyway"). Signing goes through [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart),
+formerly Trusted Signing, about $10/month. From Poland it must be done as an **organization**,
+because Azure only verifies individuals in the US and Canada. Windows then shows the organization's
+legal name as the publisher. `scripts/sign-win.js` signs every Windows executable through
+[jsign](https://ebourg.github.io/jsign/) (`brew install jsign`), so this works from macOS.
+
+One-time setup:
+1. A **subscription Owner** registers the service and gives you a resource group:
+   ```sh
+   az provider register -n Microsoft.CodeSigning --subscription <subscription-id>
+   az group create -n rg-codesigning -l westeurope --subscription <subscription-id>
+   az role assignment create --assignee <you@company> --role Owner \
+     --scope /subscriptions/<subscription-id>/resourceGroups/rg-codesigning
+   ```
+2. Create the signing account:
+   `az trustedsigning create -n <account> -g rg-codesigning -l westeurope --sku Basic --subscription <subscription-id>`
+3. **Identity validation (portal only):** open the account → *Identity validations* → *New* →
+   *Public Trust* → *Organization*, and submit the company details. Microsoft reviews them, which
+   takes a few days.
+4. Once it's approved, create a certificate profile (*Certificate profiles* → *Public Trust*) and give
+   whoever signs the *Artifact Signing Certificate Profile Signer* role on the account.
+5. Release with these set (plus `az login` as the signer):
+   ```sh
+   export AZURE_SIGNING_ENDPOINT=https://weu.codesigning.azure.net
+   export AZURE_SIGNING_ACCOUNT=<account>
+   export AZURE_SIGNING_PROFILE=<profile>
+   export AZURE_SIGNING_PUBLISHER="<validated legal name, exactly as on the certificate>"
+   APPLE_KEYCHAIN_PROFILE=hub-notary npm run release
+   ```
+   `AZURE_SIGNING_PUBLISHER` is written into the app's update config. Later updates must be
+   signed by that same publisher, so never change it casually.
 
 ## Security notes
 

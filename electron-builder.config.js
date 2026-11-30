@@ -28,6 +28,8 @@ function hasInstallerId() {
 }
 
 const signed = hasDeveloperId();
+const winSigned = !!(process.env.AZURE_SIGNING_ENDPOINT && process.env.AZURE_SIGNING_ACCOUNT
+  && process.env.AZURE_SIGNING_PROFILE && process.env.AZURE_SIGNING_PUBLISHER);
 const installerSigned = hasInstallerId();
 const canNotarize = signed && !!(process.env.APPLE_KEYCHAIN_PROFILE
   || (process.env.APPLE_ID && process.env.APPLE_APP_SPECIFIC_PASSWORD && process.env.APPLE_TEAM_ID)
@@ -102,7 +104,18 @@ module.exports = {
     window: { width: 540, height: 380 },
   },
 
-  win: { icon: 'build/icon.png', target: [{ target: 'nsis', arch: ['x64', 'arm64'] }] },
+  win: {
+    icon: 'build/icon.png',
+    target: [{ target: 'nsis', arch: ['x64', 'arm64'] }],
+    // Azure Artifact Signing via jsign (scripts/sign-win.js); a no-op until configured.
+    // publisherName must equal the validated organization name: the auto-updater refuses
+    // updates whose signature names a different publisher.
+    signtoolOptions: {
+      sign: './scripts/sign-win.js',
+      signingHashAlgorithms: ['sha256'],
+      ...(winSigned ? { publisherName: [process.env.AZURE_SIGNING_PUBLISHER] } : {}),
+    },
+  },
   // Windows installer wizard: welcome, install location, progress, finish.
   nsis: {
     oneClick: false,
